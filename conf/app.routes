@@ -1,6 +1,9 @@
 # microservice specific routes
 
 ->         /hmrc-frontend           hmrcfrontend.Routes
-GET        /search-vehicle-by-vin   uk.gov.hmrc.novavinsearchfrontend.controllers.LandingPageController.onPageLoad
+GET        /search-vehicle          uk.gov.hmrc.novavinsearchfrontend.controllers.LandingPageController.onPageLoad
+POST       /search-vehicle          uk.gov.hmrc.novavinsearchfrontend.controllers.LandingPageController.onSubmit
+GET        /vehicle-found           uk.gov.hmrc.novavinsearchfrontend.controllers.SearchResultPlaceholderController.vehicleFound
+GET        /no-vehicle-found        uk.gov.hmrc.novavinsearchfrontend.controllers.SearchResultPlaceholderController.noVehicleFound
 GET        /no-permission           uk.gov.hmrc.novavinsearchfrontend.controllers.UnauthorisedController.onPageLoad
 GET        /assets/*file            controllers.Assets.versioned(path = "/public", file: Asset)

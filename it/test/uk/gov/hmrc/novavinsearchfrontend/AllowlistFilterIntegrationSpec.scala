@@ -57,7 +57,7 @@ class AllowlistFilterIntegrationSpec extends AnyWordSpec with Matchers with Scal
 
   "the allowlist filter" should:
     "send a request from an IP address it does not list to the no permission page, even when the agent's own list has it" in:
-      val response = getFrom("198.51.100.1", url"$baseUrl/nova-vin-search/search-vehicle-by-vin")
+      val response = getFrom("198.51.100.1", url"$baseUrl/nova-vin-search/search-vehicle")
 
       response.status             shouldBe 303
       response.header("Location") shouldBe Some("/nova-vin-search/no-permission")
@@ -72,10 +72,10 @@ class AllowlistFilterIntegrationSpec extends AnyWordSpec with Matchers with Scal
       getFrom("198.51.100.1", url"$baseUrl/nova-vin-search/hmrc-frontend/assets/not-a-real-file.css").status shouldBe 404
 
     "let an approved agent on their own IP address reach the landing page" in:
-      getFrom("192.0.2.1", url"$baseUrl/nova-vin-search/search-vehicle-by-vin").status shouldBe 200
+      getFrom("192.0.2.1", url"$baseUrl/nova-vin-search/search-vehicle").status shouldBe 200
 
     "let an approved IP address through to the agent check, which refuses another organisation's IP address" in:
-      val response = getFrom("192.0.2.2", url"$baseUrl/nova-vin-search/search-vehicle-by-vin")
+      val response = getFrom("192.0.2.2", url"$baseUrl/nova-vin-search/search-vehicle")
 
       response.status             shouldBe 303
       response.header("Location") shouldBe Some("/nova-vin-search/no-permission")

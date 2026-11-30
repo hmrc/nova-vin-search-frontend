@@ -43,7 +43,7 @@ class AllowlistActionSpec extends AnyWordSpec with Matchers with GuiceOneAppPerS
   )(using ExecutionContext.global)
 
   private def run(request: FakeRequest[AnyContentAsEmpty.type], vatAgentRefNo: String, allowlist: AllowlistAction = action): Future[Result] =
-    allowlist.invokeBlock(IdentifierRequest(request, vatAgentRefNo), _ => Future.successful(Results.Ok))
+    allowlist.invokeBlock(IdentifierRequest(request, vatAgentRefNo, None), _ => Future.successful(Results.Ok))
 
   private def runFrom(ip: String, vatAgentRefNo: String): Future[Result] =
     run(FakeRequest().withHeaders("True-Client-IP" -> ip), vatAgentRefNo)

@@ -40,7 +40,7 @@ class AllowlistDisabledIntegrationSpec extends AnyWordSpec with Matchers with Sc
       .build()
 
   private val httpClient = app.injector.instanceOf[HttpClientV2]
-  private val landingPage = url"http://localhost:$port/nova-vin-search/search-vehicle-by-vin"
+  private val landingPage = url"http://localhost:$port/nova-vin-search/search-vehicle"
 
   private def getLandingPage(headers: (String, String)*): HttpResponse =
     httpClient

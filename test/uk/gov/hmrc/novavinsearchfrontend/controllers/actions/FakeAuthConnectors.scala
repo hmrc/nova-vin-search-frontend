@@ -18,7 +18,7 @@ package uk.gov.hmrc.novavinsearchfrontend.controllers.actions
 
 import uk.gov.hmrc.auth.core.{AffinityGroup, AuthConnector, Enrolment, EnrolmentIdentifier, Enrolments}
 import uk.gov.hmrc.auth.core.authorise.Predicate
-import uk.gov.hmrc.auth.core.retrieve.{Retrieval, ~}
+import uk.gov.hmrc.auth.core.retrieve.{AgentInformation, Retrieval, ~}
 import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -38,6 +38,12 @@ class FakeSuccessAuthConnector[T](result: T) extends AuthConnector:
 object FakeRetrievals:
   val dvlaAgent =
     new ~(
-      new ~(Some("internalId"), Some(AffinityGroup.Agent)),
-      Enrolments(Set(Enrolment("HMRC-NOVRN-AGNT", List(EnrolmentIdentifier("VATAgentRefNo", "AF0851")), "Activated")))
+      new ~(
+        new ~(Some("internalId"), Some(AffinityGroup.Agent)),
+        Enrolments(Set(Enrolment("HMRC-NOVRN-AGNT", List(EnrolmentIdentifier("VATAgentRefNo", "AF0851")), "Activated")))
+      ),
+      AgentInformation(None, None, Some("Chris Williams"))
     )
+
+  val individual =
+    new ~(new ~(new ~(Some("internalId"), Some(AffinityGroup.Individual)), Enrolments(Set.empty)), AgentInformation(None, None, None))
