@@ -55,7 +55,7 @@ class UnauthorisedViewSpec extends AnyWordSpec with Matchers with GuiceOneAppPer
       val link = mainParagraph(2).select("> a.govuk-link")
 
       link.text         shouldBe "Return to home"
-      link.attr("href") shouldBe "/nova-vin-search/search-vehicle-by-vin"
+      link.attr("href") shouldBe "/nova-vin-search/search-vehicle"
 
     "have a back link" in:
       document.select("a.govuk-back-link").text shouldBe "Back"

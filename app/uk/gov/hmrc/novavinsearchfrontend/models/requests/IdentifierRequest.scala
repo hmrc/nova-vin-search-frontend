@@ -18,4 +18,4 @@ package uk.gov.hmrc.novavinsearchfrontend.models.requests
 
 import play.api.mvc.{Request, WrappedRequest}
 
-final case class IdentifierRequest[A](request: Request[A], vatAgentRefNo: String) extends WrappedRequest[A](request)
+final case class IdentifierRequest[A](request: Request[A], vatAgentRefNo: String, agentName: Option[String]) extends WrappedRequest[A](request)

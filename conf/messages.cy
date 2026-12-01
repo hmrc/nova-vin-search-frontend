@@ -1,8 +1,25 @@
 service.name = Notification of Vehicle Arrivals
 site.govuk = GOV.UK
 
-landingPage.title = Search for a vehicle with the vehicle identification number
-landingPage.heading = Search for a vehicle with the vehicle identification number
+error.title.prefix = Error:
+error.summary.title = There is a problem
+
+landingPage.title = Search for vehicle
+landingPage.heading = Search for vehicle
+landingPage.paragraph = Use the vehicle identification number (VIN) to search for a vehicle. VIN is also known as the chassis or frame number. It can be up to 17 characters long. If it includes:
+landingPage.list.1 = O or Q, replace them with 0 (zero)
+landingPage.list.2 = I, replace it with 1 (one)
+landingPage.example = For example, 1ABCD2E03FG456789
+landingPage.label = Enter the vehicle identification number
+landingPage.hint = Enter the last 7 characters. If it’s less than 7 characters, enter the full number
+landingPage.button = Search
+landingPage.error.required = Enter the vehicle identification number
+landingPage.error.format = Enter the vehicle identification number in the correct format
+landingPage.error.length = The vehicle identification number must be 7 characters or less
+
+searchResultPlaceholder.vehicleFound.heading = Vehicle details
+searchResultPlaceholder.noVehicleFound.heading = No vehicle found
+searchResultPlaceholder.searchedVin = Vehicle identification number: {0}
 
 unauthorised.title = You do not have permission to access this page
 unauthorised.heading = You do not have permission to access this page

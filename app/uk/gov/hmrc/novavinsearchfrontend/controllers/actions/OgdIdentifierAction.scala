@@ -41,9 +41,9 @@ class OgdIdentifierAction @Inject() (override val authConnector: AuthConnector, 
     given HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
     authorised()
-      .retrieve(Retrievals.internalId and Retrievals.affinityGroup and Retrievals.allEnrolments):
-        case Some(_) ~ Some(AffinityGroup.Agent) ~ ApprovedAgentRefNo(vatAgentRefNo) =>
-          block(IdentifierRequest(request, vatAgentRefNo))
+      .retrieve(Retrievals.internalId and Retrievals.affinityGroup and Retrievals.allEnrolments and Retrievals.agentInformation):
+        case Some(_) ~ Some(AffinityGroup.Agent) ~ ApprovedAgentRefNo(vatAgentRefNo) ~ agentInformation =>
+          block(IdentifierRequest(request, vatAgentRefNo, agentInformation.agentFriendlyName.filter(_.nonEmpty)))
         case _ =>
           logger.warn("OGD route accessed without an approved HMRC-NOVRN-AGNT enrolment")
           Future.successful(Redirect(routes.UnauthorisedController.onPageLoad))

@@ -16,23 +16,50 @@
 
 package uk.gov.hmrc.novavinsearchfrontend.controllers
 
+import play.api.data.Form
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import uk.gov.hmrc.novavinsearchfrontend.connectors.RdsDatacacheProxyConnector
 import uk.gov.hmrc.novavinsearchfrontend.controllers.actions.{AllowlistAction, OgdIdentifierAction}
+import uk.gov.hmrc.novavinsearchfrontend.forms.VinSearchFormProvider
+import uk.gov.hmrc.novavinsearchfrontend.models.SessionKeys
 import uk.gov.hmrc.novavinsearchfrontend.views.html.LandingPageView
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendController
 
 import javax.inject.{Inject, Singleton}
+import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class LandingPageController @Inject() (
   controllerComponents: MessagesControllerComponents,
   identify: OgdIdentifierAction,
   allowlist: AllowlistAction,
+  formProvider: VinSearchFormProvider,
+  rdsDatacacheProxyConnector: RdsDatacacheProxyConnector,
   view: LandingPageView
-) extends FrontendController(controllerComponents)
+)(using ExecutionContext)
+    extends FrontendController(controllerComponents)
     with I18nSupport:
+
+  private val form: Form[String] = formProvider()
 
   val onPageLoad: Action[AnyContent] =
     (identify andThen allowlist):
-      implicit request => Ok(view())
+      implicit request => Ok(view(form, request.agentName))
+
+  val onSubmit: Action[AnyContent] =
+    (identify andThen allowlist).async:
+      implicit request =>
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(formWithErrors, request.agentName))),
+            vin =>
+              rdsDatacacheProxyConnector
+                .vehicleExists(vin)
+                .map: found =>
+                  val nextPage =
+                    if found then routes.SearchResultPlaceholderController.vehicleFound
+                    else routes.SearchResultPlaceholderController.noVehicleFound
+                  Redirect(nextPage).addingToSession(SessionKeys.searchedVin -> vin)
+          )

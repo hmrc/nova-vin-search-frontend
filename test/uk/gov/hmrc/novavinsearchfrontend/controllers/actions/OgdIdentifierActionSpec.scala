@@ -24,7 +24,7 @@ import play.api.mvc.{BodyParsers, Result, Results}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.auth.core.*
-import uk.gov.hmrc.auth.core.retrieve.~
+import uk.gov.hmrc.auth.core.retrieve.{AgentInformation, ~}
 import uk.gov.hmrc.novavinsearchfrontend.config.AppConfig
 import uk.gov.hmrc.novavinsearchfrontend.controllers.routes
 
@@ -41,12 +41,20 @@ class OgdIdentifierActionSpec extends AnyWordSpec with Matchers with OptionValue
   private def ogdEnrolment(refNo: String, state: String = "Activated") =
     Enrolment("HMRC-NOVRN-AGNT", List(EnrolmentIdentifier("VATAgentRefNo", refNo)), state)
 
-  private def retrievals(internalId: Option[String], affinityGroup: AffinityGroup, enrolments: Set[Enrolment]) =
-    new ~(new ~(internalId, Some(affinityGroup)), Enrolments(enrolments))
+  private def retrievals(internalId: Option[String], affinityGroup: AffinityGroup, enrolments: Set[Enrolment], agentName: Option[String] = None) =
+    new ~(new ~(new ~(internalId, Some(affinityGroup)), Enrolments(enrolments)), AgentInformation(None, None, agentName))
 
   private def run(authConnector: AuthConnector): Future[Result] =
     new OgdIdentifierAction(authConnector, appConfig, bodyParsers)
       .apply(request => Results.Ok(request.vatAgentRefNo))(FakeRequest())
+
+  private def agentNameFor(agentName: Option[String]): Future[Result] =
+    new OgdIdentifierAction(
+      FakeSuccessAuthConnector(retrievals(Some("internalId"), AffinityGroup.Agent, Set(ogdEnrolment("AF0851")), agentName)),
+      appConfig,
+      bodyParsers
+    )
+      .apply(request => Results.Ok(request.agentName.getOrElse("no name")))(FakeRequest())
 
   private def runAs(internalId: Option[String], affinityGroup: AffinityGroup, enrolments: Enrolment*): Future[Result] =
     run(FakeSuccessAuthConnector(retrievals(internalId, affinityGroup, enrolments.toSet)))
@@ -63,6 +71,13 @@ class OgdIdentifierActionSpec extends AnyWordSpec with Matchers with OptionValue
 
       status(result)          shouldBe OK
       contentAsString(result) shouldBe "AE8653"
+
+    "pass on the agent's name" in:
+      contentAsString(agentNameFor(Some("Chris Williams"))) shouldBe "Chris Williams"
+
+    "pass on no name when the agent's name is missing or blank" in:
+      contentAsString(agentNameFor(None))     shouldBe "no name"
+      contentAsString(agentNameFor(Some(""))) shouldBe "no name"
 
     "send an agent with an unapproved agent reference to the no permission page" in:
       val result = runAs(Some("internalId"), AffinityGroup.Agent, ogdEnrolment("ZZ9999"))

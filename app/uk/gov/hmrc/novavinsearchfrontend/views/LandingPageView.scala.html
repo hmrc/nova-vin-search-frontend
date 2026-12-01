@@ -14,12 +14,58 @@
  * limitations under the License.
  *@
 
-@import uk.gov.hmrc.novavinsearchfrontend.views.ViewUtils.titleNoForm
+@import uk.gov.hmrc.govukfrontend.views.html.components.*
+@import uk.gov.hmrc.novavinsearchfrontend.controllers.routes
+@import uk.gov.hmrc.novavinsearchfrontend.views.ViewUtils.title
 
-@this(layout: Layout)
+@this(
+    layout: Layout,
+    formHelper: FormWithCSRF,
+    govukErrorSummary: GovukErrorSummary,
+    govukInput: GovukInput,
+    govukButton: GovukButton
+)
 
-@()(implicit request: RequestHeader, messages: Messages)
+@(form: Form[?], agentName: Option[String])(implicit request: RequestHeader, messages: Messages)
 
-@layout(pageTitle = Some(titleNoForm("landingPage.title"))) {
-    <h1 class="govuk-heading-l">@messages("landingPage.heading")</h1>
+@layout(pageTitle = Some(title(form, "landingPage.title")), showBackLink = true) {
+
+    @formHelper(action = routes.LandingPageController.onSubmit, Symbol("autoComplete") -> "off") {
+
+        @if(form.hasErrors) {
+            @govukErrorSummary(ErrorSummary(
+                title = Text(messages("error.summary.title")),
+                errorList = form.errors.map(error => ErrorLink(href = Some(s"#${error.key}"), content = Text(messages(error.message))))
+            ))
+        }
+
+        @agentName.map { name =>
+            <span class="govuk-caption-l">@name</span>
+        }
+
+        <h1 class="govuk-heading-l">@messages("landingPage.heading")</h1>
+
+        <p class="govuk-body">@messages("landingPage.paragraph")</p>
+
+        <ul class="govuk-list govuk-list--bullet">
+            <li>@messages("landingPage.list.1")</li>
+            <li>@messages("landingPage.list.2")</li>
+        </ul>
+
+        <p class="govuk-body">@messages("landingPage.example")</p>
+
+        @govukInput(Input(
+            id = "value",
+            name = "value",
+            value = form("value").value,
+            label = Label(content = Text(messages("landingPage.label")), classes = "govuk-label--m"),
+            hint = Some(Hint(content = Text(messages("landingPage.hint")))),
+            errorMessage = form("value").error.map(error => ErrorMessage.errorMessageWithDefaultStringsTranslated(content = Text(messages(error.message)))),
+            classes = "govuk-input--width-20",
+            autocomplete = Some("off"),
+            spellcheck = Some(false)
+        ))
+
+        @govukButton(Button(content = Text(messages("landingPage.button"))))
+    }
 }

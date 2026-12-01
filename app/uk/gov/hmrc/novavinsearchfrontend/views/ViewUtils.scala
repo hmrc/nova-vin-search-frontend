@@ -16,9 +16,16 @@
 
 package uk.gov.hmrc.novavinsearchfrontend.views
 
+import play.api.data.Form
 import play.api.i18n.Messages
 
 object ViewUtils:
 
   def titleNoForm(title: String)(using messages: Messages): String =
     s"${messages(title)} - ${messages("service.name")} - ${messages("site.govuk")}"
+
+  def title(form: Form[?], title: String)(using messages: Messages): String =
+    s"${errorPrefix(form)}${titleNoForm(title)}"
+
+  private def errorPrefix(form: Form[?])(using messages: Messages): String =
+    if form.hasErrors || form.hasGlobalErrors then s"${messages("error.title.prefix")} " else ""
