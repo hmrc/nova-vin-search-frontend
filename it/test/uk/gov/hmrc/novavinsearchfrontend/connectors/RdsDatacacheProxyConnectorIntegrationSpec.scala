@@ -25,6 +25,9 @@ import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
 import uk.gov.hmrc.http.test.WireMockSupport
 import uk.gov.hmrc.http.{Authorization, HeaderCarrier, UpstreamErrorResponse}
+import uk.gov.hmrc.novavinsearchfrontend.models.Vehicle
+
+import java.time.LocalDate
 
 class RdsDatacacheProxyConnectorIntegrationSpec
     extends AnyWordSpec
@@ -47,28 +50,46 @@ class RdsDatacacheProxyConnectorIntegrationSpec
   private val connector = app.injector.instanceOf[RdsDatacacheProxyConnector]
   private val path      = "/rds-datacache-proxy/nova/vehicle-status"
 
-  "vehicleExists" should:
+  "vehicles" should:
 
-    "return true when the proxy finds a vehicle, passing on the user's authorisation" in:
+    "return the vehicle the proxy finds, passing on the user's authorisation" in:
       wireMockServer.stubFor(
         get(urlPathEqualTo(path))
           .withQueryParam("vin", equalTo("1300112"))
           .withHeader("Authorization", equalTo("Bearer agent-token"))
-          .willReturn(okJson("""{"vin":"VSTSMK97E1300112","novaRef":"NOVA97E130194","make":"Audi","model":"A1","mileage":161,"secured":true,"imported":false}"""))
+          .willReturn(
+            okJson(
+              """{"vin":"VSTSMK97E1300112","novaRef":"NOVA97E130194","make":"Audi","model":"A1","mileage":161,"firstRegDate":"2024-01-15","secured":true,"restrictionDate":"2026-02-14","imported":false}"""
+            )
+          )
       )
 
-      connector.vehicleExists("1300112").futureValue shouldBe true
+      connector.vehicles("1300112").futureValue shouldBe
+        Seq(Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), Some(LocalDate.of(2024, 1, 15)), Some(LocalDate.of(2026, 2, 14))))
 
-    "return false when the proxy finds no vehicle" in:
+    "return a vehicle that only has a VIN" in:
+      wireMockServer.stubFor(
+        get(urlPathEqualTo(path))
+          .withQueryParam("vin", equalTo("1300112"))
+          .willReturn(
+            okJson(
+              """{"vin":"VSTSMK97E1300112","novaRef":null,"make":null,"model":null,"mileage":null,"firstRegDate":null,"secured":false,"restrictionDate":null,"imported":false}"""
+            )
+          )
+      )
+
+      connector.vehicles("1300112").futureValue shouldBe Seq(Vehicle("VSTSMK97E1300112", None, None, None, None, None))
+
+    "return no vehicles when the proxy finds none" in:
       wireMockServer.stubFor(
         get(urlPathEqualTo(path))
           .withQueryParam("vin", equalTo("0211551"))
           .willReturn(notFound().withBody("""{"code":"VEHICLE_NOT_FOUND","message":"No vehicle found for VIN 0211551"}"""))
       )
 
-      connector.vehicleExists("0211551").futureValue shouldBe false
+      connector.vehicles("0211551").futureValue shouldBe empty
 
     "fail when the proxy returns any other status" in:
       wireMockServer.stubFor(get(urlPathEqualTo(path)).willReturn(serverError()))
 
-      connector.vehicleExists("1300112").failed.futureValue shouldBe a[UpstreamErrorResponse]
+      connector.vehicles("1300112").failed.futureValue shouldBe a[UpstreamErrorResponse]

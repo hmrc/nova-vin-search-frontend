@@ -56,10 +56,10 @@ class LandingPageController @Inject() (
             formWithErrors => Future.successful(BadRequest(view(formWithErrors, request.agentName))),
             vin =>
               rdsDatacacheProxyConnector
-                .vehicleExists(vin)
-                .map: found =>
+                .vehicles(vin)
+                .map: vehicles =>
                   val nextPage =
-                    if found then routes.SearchResultPlaceholderController.vehicleFound
+                    if vehicles.nonEmpty then routes.VehicleDetailsController.onPageLoad()
                     else routes.SearchResultPlaceholderController.noVehicleFound
                   Redirect(nextPage).addingToSession(SessionKeys.searchedVin -> vin)
           )
