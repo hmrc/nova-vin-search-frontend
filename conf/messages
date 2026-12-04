@@ -29,8 +29,13 @@ vehicleDetails.firstRegistrationDate = Date of first registration
 vehicleDetails.restrictionDate = Restriction date
 vehicleDetails.searchAgain = Search for another vehicle
 
-searchResultPlaceholder.noVehicleFound.heading = No vehicle found
-searchResultPlaceholder.searchedVin = Vehicle identification number: {0}
+noVehicleFound.title = No vehicle found
+noVehicleFound.heading = No vehicle found
+noVehicleFound.paragraph.1 = No vehicle found for the vehicle identification number {0}.
+noVehicleFound.paragraph.2 = You can either:
+noVehicleFound.list.1 = check the vehicle identification number and try again
+noVehicleFound.list.2 = contact HMRC
+noVehicleFound.button = Try again
 
 unauthorised.title = You do not have permission to access this page
 unauthorised.heading = You do not have permission to access this page

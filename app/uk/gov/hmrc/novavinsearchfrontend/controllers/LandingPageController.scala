@@ -60,6 +60,6 @@ class LandingPageController @Inject() (
                 .map: vehicles =>
                   val nextPage =
                     if vehicles.nonEmpty then routes.VehicleDetailsController.onPageLoad()
-                    else routes.SearchResultPlaceholderController.noVehicleFound
+                    else routes.NoVehicleFoundController.onPageLoad
                   Redirect(nextPage).addingToSession(SessionKeys.searchedVin -> vin)
           )

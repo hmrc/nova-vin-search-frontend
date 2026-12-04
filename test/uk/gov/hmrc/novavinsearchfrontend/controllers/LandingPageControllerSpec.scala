@@ -111,7 +111,7 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
       running(app):
         val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", "0211551"))
         status(result)                               shouldBe SEE_OTHER
-        redirectLocation(result)                     shouldBe Some(routes.SearchResultPlaceholderController.noVehicleFound.url)
+        redirectLocation(result)                     shouldBe Some(routes.NoVehicleFoundController.onPageLoad.url)
         session(result).get(SessionKeys.searchedVin) shouldBe Some("0211551")
 
     "show the error without searching when the VIN is not valid" in:
