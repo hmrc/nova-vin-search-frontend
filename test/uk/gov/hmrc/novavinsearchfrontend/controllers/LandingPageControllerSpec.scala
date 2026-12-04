@@ -33,7 +33,7 @@ import uk.gov.hmrc.novavinsearchfrontend.config.AppConfig
 import uk.gov.hmrc.novavinsearchfrontend.connectors.RdsDatacacheProxyConnector
 import uk.gov.hmrc.novavinsearchfrontend.controllers.actions.FakeRetrievals.{dvlaAgent, individual}
 import uk.gov.hmrc.novavinsearchfrontend.controllers.actions.{FakeFailingAuthConnector, FakeSuccessAuthConnector}
-import uk.gov.hmrc.novavinsearchfrontend.models.SessionKeys
+import uk.gov.hmrc.novavinsearchfrontend.models.{SessionKeys, Vehicle}
 
 import scala.concurrent.Future
 
@@ -56,9 +56,11 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
       .withFormUrlEncodedBody("value" -> vin)
       .withCSRFToken
 
-  private def connectorReturning(result: Future[Boolean]) =
+  private val vehicle = Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), None, None)
+
+  private def connectorReturning(result: Future[Seq[Vehicle]]) =
     val connector = mock(classOf[RdsDatacacheProxyConnector])
-    when(connector.vehicleExists(any())(using any[HeaderCarrier])).thenReturn(result)
+    when(connector.vehicles(any())(using any[HeaderCarrier])).thenReturn(result)
     connector
 
   "onPageLoad" should:
@@ -95,17 +97,17 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
   "onSubmit" should:
 
     "send the agent to the vehicle found page and keep the searched VIN when a vehicle is found" in:
-      val connector = connectorReturning(Future.successful(true))
+      val connector = connectorReturning(Future.successful(Seq(vehicle)))
       val app       = application(FakeSuccessAuthConnector(dvlaAgent), connector)
       running(app):
         val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", " 1300112 "))
         status(result)                               shouldBe SEE_OTHER
-        redirectLocation(result)                     shouldBe Some(routes.SearchResultPlaceholderController.vehicleFound.url)
+        redirectLocation(result)                     shouldBe Some(routes.VehicleDetailsController.onPageLoad().url)
         session(result).get(SessionKeys.searchedVin) shouldBe Some("1300112")
-        verify(connector).vehicleExists(eqTo("1300112"))(using any[HeaderCarrier])
+        verify(connector).vehicles(eqTo("1300112"))(using any[HeaderCarrier])
 
     "send the agent to the no vehicle found page and keep the searched VIN when no vehicle is found" in:
-      val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(false)))
+      val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(Nil)))
       running(app):
         val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", "0211551"))
         status(result)                               shouldBe SEE_OTHER
@@ -124,7 +126,7 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
           val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", vin))
           status(result)        shouldBe BAD_REQUEST
           contentAsString(result) should include(error)
-          verify(connector, never()).vehicleExists(any())(using any[HeaderCarrier])
+          verify(connector, never()).vehicles(any())(using any[HeaderCarrier])
 
     "fail when the vehicle lookup fails" in:
       val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.failed(UpstreamErrorResponse("boom", 500))))
@@ -138,7 +140,7 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
       running(app):
         val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", "1300112"))
         redirectLocation(result) shouldBe Some(routes.UnauthorisedController.onPageLoad.url)
-        verify(connector, never()).vehicleExists(any())(using any[HeaderCarrier])
+        verify(connector, never()).vehicles(any())(using any[HeaderCarrier])
 
     "send an approved agent on another organisation's IP address to the no permission page without searching" in:
       val connector = mock(classOf[RdsDatacacheProxyConnector])
@@ -146,4 +148,4 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
       running(app):
         val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.2", "1300112"))
         redirectLocation(result) shouldBe Some(routes.UnauthorisedController.onPageLoad.url)
-        verify(connector, never()).vehicleExists(any())(using any[HeaderCarrier])
+        verify(connector, never()).vehicles(any())(using any[HeaderCarrier])

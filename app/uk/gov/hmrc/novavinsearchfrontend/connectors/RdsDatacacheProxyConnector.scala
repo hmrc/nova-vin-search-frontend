@@ -20,6 +20,7 @@ import play.api.http.Status.{NOT_FOUND, OK}
 import uk.gov.hmrc.http.HttpReads.Implicits.readRaw
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps, UpstreamErrorResponse}
+import uk.gov.hmrc.novavinsearchfrontend.models.Vehicle
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
 import javax.inject.{Inject, Singleton}
@@ -30,12 +31,12 @@ class RdsDatacacheProxyConnector @Inject() (http: HttpClientV2, servicesConfig: 
 
   private val baseUrl = servicesConfig.baseUrl("rds-datacache-proxy")
 
-  def vehicleExists(vin: String)(using HeaderCarrier): Future[Boolean] =
+  def vehicles(vin: String)(using HeaderCarrier): Future[Seq[Vehicle]] =
     http
       .get(url"$baseUrl/rds-datacache-proxy/nova/vehicle-status?vin=$vin")
       .execute[HttpResponse]
       .flatMap: response =>
         response.status match
-          case OK        => Future.successful(true)
-          case NOT_FOUND => Future.successful(false)
+          case OK        => Future.successful(Seq(response.json.as[Vehicle]))
+          case NOT_FOUND => Future.successful(Nil)
           case status    => Future.failed(UpstreamErrorResponse(s"Vehicle status lookup returned $status", status))

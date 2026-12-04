@@ -17,7 +17,18 @@ landingPage.error.required = Enter the vehicle identification number
 landingPage.error.format = Enter the vehicle identification number in the correct format
 landingPage.error.length = The vehicle identification number must be 7 characters or less
 
-searchResultPlaceholder.vehicleFound.heading = Vehicle details
+vehicleDetails.title = Vehicle details
+vehicleDetails.title.paged = Vehicle details (page {0} of {1})
+vehicleDetails.heading = Vehicle details
+vehicleDetails.showing = Showing {0} to {1} of {2} records
+vehicleDetails.vin = Vehicle identification number: {0}
+vehicleDetails.make = Make
+vehicleDetails.model = Model
+vehicleDetails.mileage = Mileage
+vehicleDetails.firstRegistrationDate = Date of first registration
+vehicleDetails.restrictionDate = Restriction date
+vehicleDetails.searchAgain = Search for another vehicle
+
 searchResultPlaceholder.noVehicleFound.heading = No vehicle found
 searchResultPlaceholder.searchedVin = Vehicle identification number: {0}
 

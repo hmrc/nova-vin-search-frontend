@@ -1,0 +1,72 @@
+@*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import uk.gov.hmrc.govukfrontend.views.html.components.*
+@import uk.gov.hmrc.novavinsearchfrontend.controllers.routes
+@import uk.gov.hmrc.novavinsearchfrontend.models.{ResultsPage, Vehicle}
+@import uk.gov.hmrc.novavinsearchfrontend.views.ViewUtils.titleNoForm
+
+@import java.time.LocalDate
+@import java.time.format.DateTimeFormatter
+
+@this(layout: Layout, govukSummaryList: GovukSummaryList, govukPagination: GovukPagination)
+
+@(results: ResultsPage[Vehicle])(implicit request: RequestHeader, messages: Messages)
+
+@pageTitle = @{
+    if (results.pages > 1) titleNoForm("vehicleDetails.title.paged", results.number, results.pages)
+    else titleNoForm("vehicleDetails.title")
+}
+
+@date(value: LocalDate) = @{ value.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) }
+
+@row(key: String, value: Option[String]) = @{
+    value.map(text => SummaryListRow(key = Key(Text(messages(key))), value = Value(Text(text))))
+}
+
+@pageUrl(page: Int) = @{ routes.VehicleDetailsController.onPageLoad(page).url }
+
+@layout(pageTitle = Some(pageTitle), showBackLink = true) {
+
+    <h1 class="govuk-heading-l">@messages("vehicleDetails.heading")</h1>
+
+    @if(results.pages > 1) {
+        <p class="govuk-body">@Html(messages("vehicleDetails.showing", s"<strong>${results.from}</strong>", s"<strong>${results.to}</strong>", s"<strong>${results.total}</strong>"))</p>
+    }
+
+    @results.items.map { vehicle =>
+        @govukSummaryList(SummaryList(
+            rows = Seq(
+                row("vehicleDetails.make", vehicle.make),
+                row("vehicleDetails.model", vehicle.model),
+                row("vehicleDetails.mileage", vehicle.mileage.map(_.toString)),
+                row("vehicleDetails.firstRegistrationDate", vehicle.firstRegDate.map(date)),
+                row("vehicleDetails.restrictionDate", vehicle.restrictionDate.map(date))
+            ).flatten,
+            card = Some(Card(title = Some(CardTitle(content = Text(messages("vehicleDetails.vin", vehicle.vin))))))
+        ))
+    }
+
+    @if(results.pages > 1) {
+        @govukPagination(Pagination(
+            items = Some((1 to results.pages).map(page => PaginationItem(href = pageUrl(page), number = Some(page.toString), current = Some(page == results.number)))),
+            previous = Option.when(results.number > 1)(PaginationLink(href = pageUrl(results.number - 1))),
+            next = Option.when(results.number < results.pages)(PaginationLink(href = pageUrl(results.number + 1)))
+        ))
+    }
+
+    <p class="govuk-body"><a class="govuk-link" href="@routes.LandingPageController.onPageLoad.url">@messages("vehicleDetails.searchAgain")</a></p>
+}

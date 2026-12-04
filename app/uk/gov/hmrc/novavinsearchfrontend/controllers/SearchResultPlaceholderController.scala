@@ -25,7 +25,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendController
 
 import javax.inject.{Inject, Singleton}
 
-// TODO: replace with DVLA2.0 (DTR-9819) and DVLA3.0 (DTR-9925)
+// TODO: replace with DVLA3.0 (DTR-9925)
 @Singleton
 class SearchResultPlaceholderController @Inject() (
   controllerComponents: MessagesControllerComponents,
@@ -34,10 +34,6 @@ class SearchResultPlaceholderController @Inject() (
   view: SearchResultPlaceholderView
 ) extends FrontendController(controllerComponents)
     with I18nSupport:
-
-  val vehicleFound: Action[AnyContent] =
-    (identify andThen allowlist):
-      implicit request => Ok(view("searchResultPlaceholder.vehicleFound.heading", request.session.get(SessionKeys.searchedVin)))
 
   val noVehicleFound: Action[AnyContent] =
     (identify andThen allowlist):

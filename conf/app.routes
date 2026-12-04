@@ -3,7 +3,7 @@
 ->         /hmrc-frontend           hmrcfrontend.Routes
 GET        /search-vehicle          uk.gov.hmrc.novavinsearchfrontend.controllers.LandingPageController.onPageLoad
 POST       /search-vehicle          uk.gov.hmrc.novavinsearchfrontend.controllers.LandingPageController.onSubmit
-GET        /vehicle-found           uk.gov.hmrc.novavinsearchfrontend.controllers.SearchResultPlaceholderController.vehicleFound
+GET        /vehicle-found           uk.gov.hmrc.novavinsearchfrontend.controllers.VehicleDetailsController.onPageLoad(page: Int ?= 1)
 GET        /no-vehicle-found        uk.gov.hmrc.novavinsearchfrontend.controllers.SearchResultPlaceholderController.noVehicleFound
 GET        /no-permission           uk.gov.hmrc.novavinsearchfrontend.controllers.UnauthorisedController.onPageLoad
 GET        /assets/*file            controllers.Assets.versioned(path = "/public", file: Asset)

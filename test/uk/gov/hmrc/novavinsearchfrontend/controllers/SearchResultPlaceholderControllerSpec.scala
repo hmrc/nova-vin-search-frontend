@@ -38,21 +38,6 @@ class SearchResultPlaceholderControllerSpec extends AnyWordSpec with Matchers:
 
   private val request = FakeRequest().withHeaders("True-Client-IP" -> "192.0.2.1").withSession(SessionKeys.searchedVin -> "1300112")
 
-  "vehicleFound" should:
-
-    "show the searched VIN" in:
-      val app = application(FakeSuccessAuthConnector(dvlaAgent))
-      running(app):
-        val result = app.injector.instanceOf[SearchResultPlaceholderController].vehicleFound(request)
-        status(result)        shouldBe OK
-        contentAsString(result) should include("Vehicle identification number: 1300112")
-
-    "send an individual to the no permission page" in:
-      val app = application(FakeSuccessAuthConnector(individual))
-      running(app):
-        val result = app.injector.instanceOf[SearchResultPlaceholderController].vehicleFound(request)
-        redirectLocation(result) shouldBe Some(routes.UnauthorisedController.onPageLoad.url)
-
   "noVehicleFound" should:
 
     "show the searched VIN" in:

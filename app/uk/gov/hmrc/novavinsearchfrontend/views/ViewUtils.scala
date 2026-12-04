@@ -21,8 +21,8 @@ import play.api.i18n.Messages
 
 object ViewUtils:
 
-  def titleNoForm(title: String)(using messages: Messages): String =
-    s"${messages(title)} - ${messages("service.name")} - ${messages("site.govuk")}"
+  def titleNoForm(title: String, args: Any*)(using messages: Messages): String =
+    s"${messages(title, args*)} - ${messages("service.name")} - ${messages("site.govuk")}"
 
   def title(form: Form[?], title: String)(using messages: Messages): String =
     s"${errorPrefix(form)}${titleNoForm(title)}"
