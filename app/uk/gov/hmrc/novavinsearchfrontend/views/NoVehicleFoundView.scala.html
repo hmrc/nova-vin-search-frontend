@@ -26,7 +26,7 @@
 
     <h1 class="govuk-heading-l">@messages("noVehicleFound.heading")</h1>
 
-    <p class="govuk-body">@messages("noVehicleFound.paragraph.1", searchedVin)</p>
+    <p class="govuk-body">@Html(messages("noVehicleFound.paragraph.1", s"<b>${play.twirl.api.HtmlFormat.escape(searchedVin)}</b>"))</p>
 
     <p class="govuk-body">@messages("noVehicleFound.paragraph.2")</p>
 
