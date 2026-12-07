@@ -44,13 +44,13 @@ class NoVehicleFoundViewSpec extends AnyWordSpec with Matchers with GuiceOneAppP
       document.select("h1.govuk-heading-l").text shouldBe "No vehicle found"
 
     "show the searched VIN in bold" in:
-      mainParagraph(0).text             shouldBe "No vehicle found for the vehicle identification number 0211551."
-      mainParagraph(0).select("b").text shouldBe "0211551"
+      mainParagraph(0).text                  shouldBe "No vehicle found for the vehicle identification number 0211551."
+      mainParagraph(0).select("strong").text shouldBe "0211551"
 
     "escape the searched VIN" in:
       val escaped = Jsoup.parse(view("<i>x</i>")(request, app.injector.instanceOf[MessagesApi].preferred(request)).body)
-      escaped.select("main p.govuk-body b").text shouldBe "<i>x</i>"
-      escaped.select("main p.govuk-body i").size shouldBe 0
+      escaped.select("main p.govuk-body strong").text shouldBe "<i>x</i>"
+      escaped.select("main p.govuk-body i").size      shouldBe 0
 
     "list what the user can do next" in:
       mainParagraph(1).text                                                shouldBe "You can either:"

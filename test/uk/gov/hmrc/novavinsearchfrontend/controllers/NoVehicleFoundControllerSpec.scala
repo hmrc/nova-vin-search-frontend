@@ -46,7 +46,7 @@ class NoVehicleFoundControllerSpec extends AnyWordSpec with Matchers:
       running(app):
         val result = app.injector.instanceOf[NoVehicleFoundController].onPageLoad(searchedFrom("192.0.2.1"))
         status(result)        shouldBe OK
-        contentAsString(result) should include("No vehicle found for the vehicle identification number <b>0211551</b>.")
+        contentAsString(result) should include("No vehicle found for the vehicle identification number <strong>0211551</strong>.")
 
     "send an approved agent on another organisation's IP address to the no permission page" in:
       val app = application(FakeSuccessAuthConnector(dvlaAgent))
