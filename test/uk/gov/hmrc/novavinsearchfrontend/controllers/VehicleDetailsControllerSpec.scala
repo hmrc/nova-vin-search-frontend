@@ -93,7 +93,7 @@ class VehicleDetailsControllerSpec extends AnyWordSpec with Matchers:
       val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(Nil)))
       running(app):
         val result = app.injector.instanceOf[VehicleDetailsController].onPageLoad(1)(request)
-        redirectLocation(result) shouldBe Some(routes.SearchResultPlaceholderController.noVehicleFound.url)
+        redirectLocation(result) shouldBe Some(routes.NoVehicleFoundController.onPageLoad.url)
 
     "send the agent to the search page without searching when no VIN has been searched" in:
       val connector = mock(classOf[RdsDatacacheProxyConnector])

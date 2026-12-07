@@ -20,21 +20,23 @@ import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import uk.gov.hmrc.novavinsearchfrontend.controllers.actions.{AllowlistAction, OgdIdentifierAction}
 import uk.gov.hmrc.novavinsearchfrontend.models.SessionKeys
-import uk.gov.hmrc.novavinsearchfrontend.views.html.SearchResultPlaceholderView
+import uk.gov.hmrc.novavinsearchfrontend.views.html.NoVehicleFoundView
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendController
 
 import javax.inject.{Inject, Singleton}
 
-// TODO: replace with DVLA3.0 (DTR-9925)
 @Singleton
-class SearchResultPlaceholderController @Inject() (
+class NoVehicleFoundController @Inject() (
   controllerComponents: MessagesControllerComponents,
   identify: OgdIdentifierAction,
   allowlist: AllowlistAction,
-  view: SearchResultPlaceholderView
+  view: NoVehicleFoundView
 ) extends FrontendController(controllerComponents)
     with I18nSupport:
 
-  val noVehicleFound: Action[AnyContent] =
+  val onPageLoad: Action[AnyContent] =
     (identify andThen allowlist):
-      implicit request => Ok(view("searchResultPlaceholder.noVehicleFound.heading", request.session.get(SessionKeys.searchedVin)))
+      implicit request =>
+        request.session.get(SessionKeys.searchedVin) match
+          case Some(vin) => Ok(view(vin))
+          case None      => Redirect(routes.LandingPageController.onPageLoad)

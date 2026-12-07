@@ -48,6 +48,6 @@ class VehicleDetailsController @Inject() (
               .vehicles(vin)
               .map: vehicles =>
                 val results = ResultsPage(vehicles, page)
-                if vehicles.isEmpty then Redirect(routes.SearchResultPlaceholderController.noVehicleFound)
+                if vehicles.isEmpty then Redirect(routes.NoVehicleFoundController.onPageLoad)
                 else if page < 1 || page > results.pages then Redirect(routes.VehicleDetailsController.onPageLoad(page.max(1).min(results.pages)))
                 else Ok(view(results))

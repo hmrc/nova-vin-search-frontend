@@ -1,0 +1,41 @@
+@*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import uk.gov.hmrc.govukfrontend.views.html.components.*
+@import uk.gov.hmrc.novavinsearchfrontend.controllers.routes
+@import uk.gov.hmrc.novavinsearchfrontend.views.ViewUtils.titleNoForm
+
+@this(layout: Layout, govukButton: GovukButton)
+
+@(searchedVin: String)(implicit request: RequestHeader, messages: Messages)
+
+@layout(pageTitle = Some(titleNoForm("noVehicleFound.title")), showBackLink = true) {
+
+    <h1 class="govuk-heading-l">@messages("noVehicleFound.heading")</h1>
+
+    <p class="govuk-body">@Html(messages("noVehicleFound.paragraph.1", s"<strong>${play.twirl.api.HtmlFormat.escape(searchedVin)}</strong>"))</p>
+
+    <p class="govuk-body">@messages("noVehicleFound.paragraph.2")</p>
+
+    <ul class="govuk-list govuk-list--bullet">
+        <li>@messages("noVehicleFound.list.1")</li>
+        <li>@messages("noVehicleFound.list.2")</li>
+    </ul>
+
+    <div class="govuk-button-group">
+        @govukButton(Button(content = Text(messages("noVehicleFound.button")), href = Some(routes.LandingPageController.onPageLoad.url)))
+    </div>
+}
