@@ -15,17 +15,29 @@
  *@
 
 @import uk.gov.hmrc.novavinsearchfrontend.config.AppConfig
+@import uk.gov.hmrc.novavinsearchfrontend.controllers.routes
+@import uk.gov.hmrc.govukfrontend.views.html.components.{Tag, Text}
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.backlink.BackLink
-@import uk.gov.hmrc.hmrcfrontend.views.html.helpers.{HmrcReportTechnicalIssueHelper, HmrcStandardPage}
-@import uk.gov.hmrc.hmrcfrontend.views.viewmodels.hmrcstandardpage.HmrcStandardPageParams
+@import uk.gov.hmrc.hmrcfrontend.config.ContactFrontendConfig
+@import uk.gov.hmrc.hmrcfrontend.views.config.StandardBetaBanner
+@import uk.gov.hmrc.hmrcfrontend.views.html.helpers.{HmrcReportTechnicalIssueHelper, HmrcStandardPage, HmrcTimeoutDialogHelper}
+@import uk.gov.hmrc.hmrcfrontend.views.viewmodels.hmrcstandardpage.{Banners, HmrcStandardPageParams, ServiceURLs, TemplateOverrides}
+@import uk.gov.hmrc.http.SessionKeys
 
 @this(
   appConfig: AppConfig,
+  contactFrontendConfig: ContactFrontendConfig,
   hmrcStandardPage: HmrcStandardPage,
-  hmrcReportTechnicalIssueHelper: HmrcReportTechnicalIssueHelper
+  hmrcReportTechnicalIssueHelper: HmrcReportTechnicalIssueHelper,
+  hmrcTimeoutDialogHelper: HmrcTimeoutDialogHelper,
+  standardBetaBanner: StandardBetaBanner
 )
 
 @(pageTitle: Option[String] = None, showBackLink: Boolean = false)(contentBlock: Html)(implicit request: RequestHeader, messages: Messages)
+
+@signOutUrl = @{ request.session.get(SessionKeys.authToken).map(_ => appConfig.signOutUrl) }
+
+@alphaBanner = @{ standardBetaBanner()(using contactFrontendConfig, request, messages).copy(tag = Some(Tag(content = Text("Alpha")))) }
 
 @content = {
   @contentBlock
@@ -35,6 +47,9 @@
 @hmrcStandardPage(
   HmrcStandardPageParams(
     pageTitle = pageTitle,
+    serviceURLs = ServiceURLs(serviceUrl = Some(routes.LandingPageController.onPageLoad.url), signOutUrl = signOutUrl),
+    banners = Banners(phaseBanner = Some(alphaBanner)),
+    templateOverrides = TemplateOverrides(additionalHeadBlock = signOutUrl.map(url => hmrcTimeoutDialogHelper(signOutUrl = url))),
     isWelshTranslationAvailable = appConfig.welshLanguageSupportEnabled,
     backLink = Option.when(showBackLink)(BackLink.mimicsBrowserBackButtonViaJavaScript)
   )

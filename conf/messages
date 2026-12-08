@@ -43,3 +43,7 @@ unauthorised.paragraph.1 = You tried to access a part of this service that youâ€
 unauthorised.paragraph.2 = If this is wrong, {0}.
 unauthorised.link.text = contact HMRC technical support
 unauthorised.returnHome = Return to home
+
+signedOut.title = For your security, we signed you out
+signedOut.heading = For your security, we signed you out
+signedOut.button = Sign in
