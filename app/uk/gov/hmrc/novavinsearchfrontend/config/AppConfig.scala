@@ -29,6 +29,8 @@ class AppConfig @Inject() (config: Configuration):
 
   val loginContinueUrl: String = config.get[String]("urls.loginContinue")
 
+  val signOutUrl: String = config.get[String]("urls.signOut")
+
   val technicalSupportUrl: String = config.get[String]("urls.technicalSupportUrl")
 
   val ipAllowlistEnabled: Boolean = config.get[Boolean]("bootstrap.filters.allowlist.enabled")

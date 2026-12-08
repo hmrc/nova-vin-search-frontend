@@ -65,6 +65,9 @@ class AllowlistFilterIntegrationSpec extends AnyWordSpec with Matchers with Scal
     "let a refused IP address see the no permission page" in:
       getFrom("198.51.100.1", url"$baseUrl/nova-vin-search/no-permission").status shouldBe 200
 
+    "let a refused IP address see the signed out page" in:
+      getFrom("198.51.100.1", url"$baseUrl/nova-vin-search/service-timeout").status shouldBe 200
+
     "let a refused IP address reach the assets" in:
       getFrom("198.51.100.1", url"$baseUrl/nova-vin-search/assets/not-a-real-file.css").status shouldBe 404
 
