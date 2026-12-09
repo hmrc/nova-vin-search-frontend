@@ -43,9 +43,7 @@
 
     <h1 class="govuk-heading-l">@messages("vehicleDetails.heading")</h1>
 
-    @if(results.pages > 1) {
-        <p class="govuk-body">@Html(messages("vehicleDetails.showing", s"<strong>${results.from}</strong>", s"<strong>${results.to}</strong>", s"<strong>${results.total}</strong>"))</p>
-    }
+    <p class="govuk-body">@Html(messages("vehicleDetails.showing", s"<strong>${results.from}</strong>", s"<strong>${results.to}</strong>", s"<strong>${results.total}</strong>"))</p>
 
     @results.items.map { vehicle =>
         @govukSummaryList(SummaryList(

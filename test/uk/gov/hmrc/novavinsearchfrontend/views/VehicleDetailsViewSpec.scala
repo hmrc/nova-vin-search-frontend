@@ -34,10 +34,18 @@ class VehicleDetailsViewSpec extends AnyWordSpec with Matchers with GuiceOneAppP
   private val view    = app.injector.instanceOf[VehicleDetailsView]
 
   private val volvo =
-    Vehicle("VIN59999801234567", Some("Volvo"), Some("Sport 1.6TDi"), Some(11111), Some(LocalDate.of(2026, 1, 1)), Some(LocalDate.of(2026, 2, 14)))
+    Vehicle(
+      "VIN59999801234567",
+      Some("Volvo"),
+      Some("Sport 1.6TDi"),
+      Some(11111),
+      Some(LocalDate.of(2026, 1, 1)),
+      Some(LocalDate.of(2026, 2, 14)),
+      true
+    )
 
   private def vehicles(count: Int) =
-    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", Some("Audi"), Some("A1"), Some(161), None, None))
+    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", Some("Audi"), Some("A1"), Some(161), None, None, true))
 
   private def render(vehicles: Seq[Vehicle], page: Int = 1): Document =
     Jsoup.parse(view(ResultsPage(vehicles, page))(request, app.injector.instanceOf[MessagesApi].preferred(request)).body)
@@ -67,7 +75,7 @@ class VehicleDetailsViewSpec extends AnyWordSpec with Matchers with GuiceOneAppP
       render(Seq(volvo.copy(restrictionDate = None))).select(".govuk-summary-list__key").eachText should not contain "Restriction date"
 
     "leave out the details the vehicle does not have" in:
-      render(Seq(Vehicle("VIN59999801234567", None, None, None, None, None))).select(".govuk-summary-list__row") shouldBe empty
+      render(Seq(Vehicle("VIN59999801234567", None, None, None, None, None, true))).select(".govuk-summary-list__row") shouldBe empty
 
     "show a card for each vehicle" in:
       val twoVehicles = render(Seq(volvo, volvo.copy(vin = "VSTSMK97E1300112", make = Some("Audi"))))
@@ -75,10 +83,10 @@ class VehicleDetailsViewSpec extends AnyWordSpec with Matchers with GuiceOneAppP
       card(twoVehicles, 1).select(".govuk-summary-card__title").text       shouldBe "Vehicle identification number: VSTSMK97E1300112"
       card(twoVehicles, 1).select(".govuk-summary-list__value").first.text shouldBe "Audi"
 
-    "have no record count or pagination when there are 10 vehicles or fewer" in:
+    "have a record count but no pagination when there are 10 vehicles or fewer" in:
       val tenVehicles = render(vehicles(10))
       tenVehicles.select(".govuk-summary-card") should have size 10
-      tenVehicles.select("h1 + p")            shouldBe empty
+      tenVehicles.select("h1 + p").text       shouldBe "Showing 1 to 10 of 10 records"
       tenVehicles.select(".govuk-pagination") shouldBe empty
 
     "show 10 vehicles on a page when there are more" in:

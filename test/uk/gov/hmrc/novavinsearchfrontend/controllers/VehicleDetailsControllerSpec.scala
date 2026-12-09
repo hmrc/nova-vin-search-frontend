@@ -50,7 +50,7 @@ class VehicleDetailsControllerSpec extends AnyWordSpec with Matchers:
   private val request = requestFrom("192.0.2.1").withSession(SessionKeys.searchedVin -> "1300112")
 
   private def vehicles(count: Int) =
-    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", Some("Audi"), Some("A1"), Some(161), None, None))
+    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", Some("Audi"), Some("A1"), Some(161), None, None, true))
 
   private def connectorReturning(result: Future[Seq[Vehicle]]) =
     val connector = mock(classOf[RdsDatacacheProxyConnector])

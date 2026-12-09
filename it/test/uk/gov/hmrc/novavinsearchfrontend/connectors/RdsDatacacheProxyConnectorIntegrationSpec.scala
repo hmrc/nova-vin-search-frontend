@@ -59,26 +59,26 @@ class RdsDatacacheProxyConnectorIntegrationSpec
           .withHeader("Authorization", equalTo("Bearer agent-token"))
           .willReturn(
             okJson(
-              """{"vin":"VSTSMK97E1300112","novaRef":"NOVA97E130194","make":"Audi","model":"A1","mileage":161,"firstRegDate":"2024-01-15","secured":true,"restrictionDate":"2026-02-14","imported":false}"""
+              """[{"vin":"VSTSMK97E1300112","novaRef":"NOVA97E130194","make":"Audi","model":"A1","mileage":161,"firstRegDate":"2024-01-15","secured":true,"restrictionDate":"2026-02-14","imported":false}]"""
             )
           )
       )
 
       connector.vehicles("1300112").futureValue shouldBe
-        Seq(Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), Some(LocalDate.of(2024, 1, 15)), Some(LocalDate.of(2026, 2, 14))))
+        Seq(Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), Some(LocalDate.of(2024, 1, 15)), Some(LocalDate.of(2026, 2, 14)), true))
 
-    "return a vehicle that only has a VIN" in:
+    "leave out a vehicle that is not secured" in:
       wireMockServer.stubFor(
         get(urlPathEqualTo(path))
           .withQueryParam("vin", equalTo("1300112"))
           .willReturn(
             okJson(
-              """{"vin":"VSTSMK97E1300112","novaRef":null,"make":null,"model":null,"mileage":null,"firstRegDate":null,"secured":false,"restrictionDate":null,"imported":false}"""
+              """[{"vin":"VSTSMK97E1300112","novaRef":null,"make":null,"model":null,"mileage":null,"firstRegDate":null,"secured":false,"restrictionDate":null,"imported":false}]"""
             )
           )
       )
 
-      connector.vehicles("1300112").futureValue shouldBe Seq(Vehicle("VSTSMK97E1300112", None, None, None, None, None))
+      connector.vehicles("1300112").futureValue shouldBe empty
 
     "return no vehicles when the proxy finds none" in:
       wireMockServer.stubFor(

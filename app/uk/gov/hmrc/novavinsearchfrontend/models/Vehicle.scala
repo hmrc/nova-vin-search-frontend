@@ -27,7 +27,8 @@ final case class Vehicle(
   model: Option[String],
   mileage: Option[Int],
   firstRegDate: Option[LocalDate],
-  restrictionDate: Option[LocalDate]
+  restrictionDate: Option[LocalDate],
+  secured: Boolean
 )
 
 object Vehicle:
@@ -37,5 +38,6 @@ object Vehicle:
       (__ \ "model").readNullable[String] and
       (__ \ "mileage").readNullable[Int] and
       (__ \ "firstRegDate").readNullable[LocalDate] and
-      (__ \ "restrictionDate").readNullable[LocalDate]
+      (__ \ "restrictionDate").readNullable[LocalDate] and
+      (__ \ "secured").read[Boolean]
   )(Vehicle.apply)
