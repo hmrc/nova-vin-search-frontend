@@ -37,6 +37,6 @@ class RdsDatacacheProxyConnector @Inject() (http: HttpClientV2, servicesConfig: 
       .execute[HttpResponse]
       .flatMap: response =>
         response.status match
-          case OK        => Future.successful(Seq(response.json.as[Vehicle]))
+          case OK        => Future.successful(response.json.as[Seq[Vehicle]].filter(_.secured))
           case NOT_FOUND => Future.successful(Nil)
           case status    => Future.failed(UpstreamErrorResponse(s"Vehicle status lookup returned $status", status))

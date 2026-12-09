@@ -56,7 +56,7 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
       .withFormUrlEncodedBody("value" -> vin)
       .withCSRFToken
 
-  private val vehicle = Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), None, None)
+  private val vehicle = Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), None, None, true)
 
   private def connectorReturning(result: Future[Seq[Vehicle]]) =
     val connector = mock(classOf[RdsDatacacheProxyConnector])
