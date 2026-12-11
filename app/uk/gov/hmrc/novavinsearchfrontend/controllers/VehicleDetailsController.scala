@@ -46,6 +46,7 @@ class VehicleDetailsController @Inject() (
           case Some(vin) =>
             rdsDatacacheProxyConnector
               .vehicles(vin)
+              .map(_.filter(_.secured))
               .map: vehicles =>
                 val results = ResultsPage(vehicles, page)
                 if vehicles.isEmpty then Redirect(routes.NoVehicleFoundController.onPageLoad)

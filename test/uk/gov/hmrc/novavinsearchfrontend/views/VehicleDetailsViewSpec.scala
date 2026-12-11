@@ -36,6 +36,7 @@ class VehicleDetailsViewSpec extends AnyWordSpec with Matchers with GuiceOneAppP
   private val volvo =
     Vehicle(
       "VIN59999801234567",
+      None,
       Some("Volvo"),
       Some("Sport 1.6TDi"),
       Some(11111),
@@ -45,7 +46,7 @@ class VehicleDetailsViewSpec extends AnyWordSpec with Matchers with GuiceOneAppP
     )
 
   private def vehicles(count: Int) =
-    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", Some("Audi"), Some("A1"), Some(161), None, None, true))
+    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", None, Some("Audi"), Some("A1"), Some(161), None, None, true))
 
   private def render(vehicles: Seq[Vehicle], page: Int = 1): Document =
     Jsoup.parse(view(ResultsPage(vehicles, page))(request, app.injector.instanceOf[MessagesApi].preferred(request)).body)
@@ -75,7 +76,7 @@ class VehicleDetailsViewSpec extends AnyWordSpec with Matchers with GuiceOneAppP
       render(Seq(volvo.copy(restrictionDate = None))).select(".govuk-summary-list__key").eachText should not contain "Restriction date"
 
     "leave out the details the vehicle does not have" in:
-      render(Seq(Vehicle("VIN59999801234567", None, None, None, None, None, true))).select(".govuk-summary-list__row") shouldBe empty
+      render(List(Vehicle("VIN59999801234567", None, None, None, None, None, None, true))).select(".govuk-summary-list__row") shouldBe empty
 
     "show a card for each vehicle" in:
       val twoVehicles = render(Seq(volvo, volvo.copy(vin = "VSTSMK97E1300112", make = Some("Audi"))))

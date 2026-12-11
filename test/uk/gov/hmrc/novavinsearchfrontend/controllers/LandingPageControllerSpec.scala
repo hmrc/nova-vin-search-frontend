@@ -17,6 +17,7 @@
 package uk.gov.hmrc.novavinsearchfrontend.controllers
 
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.Mockito
 import org.mockito.Mockito.{mock, never, verify, when}
 import org.scalatest.OptionValues
 import org.scalatest.matchers.should.Matchers
@@ -30,7 +31,7 @@ import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.retrieve.~
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.novavinsearchfrontend.config.AppConfig
-import uk.gov.hmrc.novavinsearchfrontend.connectors.RdsDatacacheProxyConnector
+import uk.gov.hmrc.novavinsearchfrontend.connectors.{ActiveMqProxyConnector, RdsDatacacheProxyConnector}
 import uk.gov.hmrc.novavinsearchfrontend.controllers.actions.FakeRetrievals.{dvlaAgent, individual}
 import uk.gov.hmrc.novavinsearchfrontend.controllers.actions.{FakeFailingAuthConnector, FakeSuccessAuthConnector}
 import uk.gov.hmrc.novavinsearchfrontend.models.{SessionKeys, Vehicle}
@@ -39,12 +40,17 @@ import scala.concurrent.Future
 
 class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionValues:
 
-  private def application(authConnector: AuthConnector, connector: RdsDatacacheProxyConnector = mock(classOf[RdsDatacacheProxyConnector])) =
+  private def application(
+    authConnector: AuthConnector,
+    connector: RdsDatacacheProxyConnector = mock(classOf[RdsDatacacheProxyConnector]),
+    activeMqProxyConnector: ActiveMqProxyConnector = mock(classOf[ActiveMqProxyConnector])
+  ) =
     GuiceApplicationBuilder()
       .configure("bootstrap.filters.allowlist.enabled" -> true)
       .overrides(
         bind[AuthConnector].toInstance(authConnector),
-        bind[RdsDatacacheProxyConnector].toInstance(connector)
+        bind[RdsDatacacheProxyConnector].toInstance(connector),
+        bind[ActiveMqProxyConnector].toInstance(activeMqProxyConnector)
       )
       .build()
 
@@ -56,11 +62,17 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
       .withFormUrlEncodedBody("value" -> vin)
       .withCSRFToken
 
-  private val vehicle = Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), None, None, true)
+  private val securedVehicle   = Vehicle("VSTSMK97E1300112", Some("NOVA97E130194"), Some("Audi"), Some("A1"), Some(161), None, None, true)
+  private val unsecuredVehicle = Vehicle("VSTSMK97E1300113", Some("NOVA97E130195"), None, None, None, None, None, false)
 
   private def connectorReturning(result: Future[Seq[Vehicle]]) =
     val connector = mock(classOf[RdsDatacacheProxyConnector])
     when(connector.vehicles(any())(using any[HeaderCarrier])).thenReturn(result)
+    connector
+
+  private def activeMqProxyConnectorSucceeding =
+    val connector = mock(classOf[ActiveMqProxyConnector])
+    when(connector.sendVehicleSearchLog(any())(using any[HeaderCarrier])).thenReturn(Future.unit)
     connector
 
   "onPageLoad" should:
@@ -97,22 +109,66 @@ class LandingPageControllerSpec extends AnyWordSpec with Matchers with OptionVal
   "onSubmit" should:
 
     "send the agent to the vehicle found page and keep the searched VIN when a vehicle is found" in:
-      val connector = connectorReturning(Future.successful(Seq(vehicle)))
-      val app       = application(FakeSuccessAuthConnector(dvlaAgent), connector)
+      val connector              = connectorReturning(Future.successful(List(securedVehicle)))
+      val activeMqProxyConnector = activeMqProxyConnectorSucceeding
+      val app                    = application(FakeSuccessAuthConnector(dvlaAgent), connector, activeMqProxyConnector)
       running(app):
         val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", " 1300112 "))
         status(result)                               shouldBe SEE_OTHER
         redirectLocation(result)                     shouldBe Some(routes.VehicleDetailsController.onPageLoad().url)
         session(result).get(SessionKeys.searchedVin) shouldBe Some("1300112")
         verify(connector).vehicles(eqTo("1300112"))(using any[HeaderCarrier])
+        verify(activeMqProxyConnector).sendVehicleSearchLog(eqTo(securedVehicle))(using any[HeaderCarrier])
 
     "send the agent to the no vehicle found page and keep the searched VIN when no vehicle is found" in:
-      val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(Nil)))
+      val activeMqProxyConnector = mock(classOf[ActiveMqProxyConnector])
+      val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(Nil)), activeMqProxyConnector)
       running(app):
         val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", "0211551"))
         status(result)                               shouldBe SEE_OTHER
         redirectLocation(result)                     shouldBe Some(routes.NoVehicleFoundController.onPageLoad.url)
         session(result).get(SessionKeys.searchedVin) shouldBe Some("0211551")
+        verify(activeMqProxyConnector, never()).sendVehicleSearchLog(any())(using any[HeaderCarrier])
+
+    "send a vehicle search log for every vehicle found, secured or not" in:
+      val activeMqProxyConnector = activeMqProxyConnectorSucceeding
+      val app                    =
+        application(
+          FakeSuccessAuthConnector(dvlaAgent),
+          connectorReturning(Future.successful(List(securedVehicle, unsecuredVehicle))),
+          activeMqProxyConnector
+        )
+      running(app):
+        val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", "1300112"))
+        status(result)           shouldBe SEE_OTHER
+        redirectLocation(result) shouldBe Some(routes.VehicleDetailsController.onPageLoad().url)
+        val sendOrder = Mockito.inOrder(activeMqProxyConnector)
+        sendOrder.verify(activeMqProxyConnector).sendVehicleSearchLog(eqTo(securedVehicle))(using any[HeaderCarrier])
+        sendOrder.verify(activeMqProxyConnector).sendVehicleSearchLog(eqTo(unsecuredVehicle))(using any[HeaderCarrier])
+
+    "send the agent to the no vehicle found page when no vehicle found is secured" in:
+      val activeMqProxyConnector = activeMqProxyConnectorSucceeding
+      val app                    =
+        application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(List(unsecuredVehicle))), activeMqProxyConnector)
+      running(app):
+        val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", "1300113"))
+        status(result)           shouldBe SEE_OTHER
+        redirectLocation(result) shouldBe Some(routes.NoVehicleFoundController.onPageLoad.url)
+
+    "fail without logging the remaining vehicles when sending a vehicle search log fails" in:
+      val activeMqProxyConnector = mock(classOf[ActiveMqProxyConnector])
+      when(activeMqProxyConnector.sendVehicleSearchLog(eqTo(securedVehicle))(using any[HeaderCarrier]))
+        .thenReturn(Future.failed(UpstreamErrorResponse("boom", 500)))
+      val app =
+        application(
+          FakeSuccessAuthConnector(dvlaAgent),
+          connectorReturning(Future.successful(List(securedVehicle, unsecuredVehicle))),
+          activeMqProxyConnector
+        )
+      running(app):
+        val result = app.injector.instanceOf[LandingPageController].onSubmit(searchFrom("192.0.2.1", "1300112"))
+        an[UpstreamErrorResponse] should be thrownBy status(result)
+        verify(activeMqProxyConnector, never()).sendVehicleSearchLog(eqTo(unsecuredVehicle))(using any[HeaderCarrier])
 
     "show the error without searching when the VIN is not valid" in:
       Seq(

@@ -4,7 +4,7 @@
 
 This is a frontend microservice for agents to search for vehicles by its vehicle identification number (VIN).
 
-This service connects to the `rds-datacache-proxy` microservice.
+This service connects to the `rds-datacache-proxy` and `activemq-proxy` microservices.
 
 ---
 
