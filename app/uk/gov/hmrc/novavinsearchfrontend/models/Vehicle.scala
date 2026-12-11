@@ -23,6 +23,7 @@ import java.time.LocalDate
 
 final case class Vehicle(
   vin: String,
+  novaRef: Option[String],
   make: Option[String],
   model: Option[String],
   mileage: Option[Int],
@@ -34,6 +35,7 @@ final case class Vehicle(
 object Vehicle:
   given Reads[Vehicle] = (
     (__ \ "vin").read[String] and
+      (__ \ "novaRef").readNullable[String] and
       (__ \ "make").readNullable[String] and
       (__ \ "model").readNullable[String] and
       (__ \ "mileage").readNullable[Int] and

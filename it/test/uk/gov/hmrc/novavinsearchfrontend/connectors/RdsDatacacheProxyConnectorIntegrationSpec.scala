@@ -65,9 +65,20 @@ class RdsDatacacheProxyConnectorIntegrationSpec
       )
 
       connector.vehicles("1300112").futureValue shouldBe
-        Seq(Vehicle("VSTSMK97E1300112", Some("Audi"), Some("A1"), Some(161), Some(LocalDate.of(2024, 1, 15)), Some(LocalDate.of(2026, 2, 14)), true))
+        List(
+          Vehicle(
+            "VSTSMK97E1300112",
+            Some("NOVA97E130194"),
+            Some("Audi"),
+            Some("A1"),
+            Some(161),
+            Some(LocalDate.of(2024, 1, 15)),
+            Some(LocalDate.of(2026, 2, 14)),
+            true
+          )
+        )
 
-    "leave out a vehicle that is not secured" in:
+    "return a vehicle that is not secured" in:
       wireMockServer.stubFor(
         get(urlPathEqualTo(path))
           .withQueryParam("vin", equalTo("1300112"))
@@ -78,7 +89,7 @@ class RdsDatacacheProxyConnectorIntegrationSpec
           )
       )
 
-      connector.vehicles("1300112").futureValue shouldBe empty
+      connector.vehicles("1300112").futureValue shouldBe List(Vehicle("VSTSMK97E1300112", None, None, None, None, None, None, false))
 
     "return no vehicles when the proxy finds none" in:
       wireMockServer.stubFor(

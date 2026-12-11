@@ -19,7 +19,7 @@ package uk.gov.hmrc.novavinsearchfrontend.controllers
 import play.api.data.Form
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import uk.gov.hmrc.novavinsearchfrontend.connectors.RdsDatacacheProxyConnector
+import uk.gov.hmrc.novavinsearchfrontend.connectors.{ActiveMqProxyConnector, RdsDatacacheProxyConnector}
 import uk.gov.hmrc.novavinsearchfrontend.controllers.actions.{AllowlistAction, OgdIdentifierAction}
 import uk.gov.hmrc.novavinsearchfrontend.forms.VinSearchFormProvider
 import uk.gov.hmrc.novavinsearchfrontend.models.SessionKeys
@@ -36,6 +36,7 @@ class LandingPageController @Inject() (
   allowlist: AllowlistAction,
   formProvider: VinSearchFormProvider,
   rdsDatacacheProxyConnector: RdsDatacacheProxyConnector,
+  activeMqProxyConnector: ActiveMqProxyConnector,
   view: LandingPageView
 )(using ExecutionContext)
     extends FrontendController(controllerComponents)
@@ -55,11 +56,13 @@ class LandingPageController @Inject() (
           .fold(
             formWithErrors => Future.successful(BadRequest(view(formWithErrors, request.agentName))),
             vin =>
-              rdsDatacacheProxyConnector
-                .vehicles(vin)
-                .map: vehicles =>
-                  val nextPage =
-                    if vehicles.nonEmpty then routes.VehicleDetailsController.onPageLoad()
-                    else routes.NoVehicleFoundController.onPageLoad
-                  Redirect(nextPage).addingToSession(SessionKeys.searchedVin -> vin)
+              for
+                vehicles <- rdsDatacacheProxyConnector.vehicles(vin)
+                _        <-
+                  vehicles.foldLeft(Future.unit)((previous, vehicle) => previous.flatMap(_ => activeMqProxyConnector.sendVehicleSearchLog(vehicle)))
+              yield
+                val nextPage =
+                  if vehicles.exists(_.secured) then routes.VehicleDetailsController.onPageLoad()
+                  else routes.NoVehicleFoundController.onPageLoad
+                Redirect(nextPage).addingToSession(SessionKeys.searchedVin -> vin)
           )

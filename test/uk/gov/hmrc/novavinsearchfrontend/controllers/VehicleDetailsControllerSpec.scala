@@ -50,7 +50,11 @@ class VehicleDetailsControllerSpec extends AnyWordSpec with Matchers:
   private val request = requestFrom("192.0.2.1").withSession(SessionKeys.searchedVin -> "1300112")
 
   private def vehicles(count: Int) =
-    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", Some("Audi"), Some("A1"), Some(161), None, None, true))
+    (1 to count).map(number => Vehicle(f"VSTSMK97E13$number%05d", None, Some("Audi"), Some("A1"), Some(161), None, None, true))
+
+  private val securedVehicle = Vehicle("VSTSMK97E1300001", None, Some("Audi"), Some("A1"), Some(161), None, None, true)
+
+  private val unsecuredVehicle = Vehicle("VSTSMK97E1300002", None, Some("Audi"), Some("A1"), Some(161), None, None, false)
 
   private def connectorReturning(result: Future[Seq[Vehicle]]) =
     val connector = mock(classOf[RdsDatacacheProxyConnector])
@@ -91,6 +95,20 @@ class VehicleDetailsControllerSpec extends AnyWordSpec with Matchers:
 
     "send the agent to the no vehicle found page when no vehicle is found" in:
       val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(Nil)))
+      running(app):
+        val result = app.injector.instanceOf[VehicleDetailsController].onPageLoad(1)(request)
+        redirectLocation(result) shouldBe Some(routes.NoVehicleFoundController.onPageLoad.url)
+
+    "leave out vehicles that are not secured" in:
+      val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(List(securedVehicle, unsecuredVehicle))))
+      running(app):
+        val result = app.injector.instanceOf[VehicleDetailsController].onPageLoad(1)(request)
+        status(result)        shouldBe OK
+        contentAsString(result) should include("Vehicle identification number: VSTSMK97E1300001")
+        contentAsString(result) should not include "VSTSMK97E1300002"
+
+    "send the agent to the no vehicle found page when no vehicle found is secured" in:
+      val app = application(FakeSuccessAuthConnector(dvlaAgent), connectorReturning(Future.successful(List(unsecuredVehicle))))
       running(app):
         val result = app.injector.instanceOf[VehicleDetailsController].onPageLoad(1)(request)
         redirectLocation(result) shouldBe Some(routes.NoVehicleFoundController.onPageLoad.url)
